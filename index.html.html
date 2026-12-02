@@ -56,11 +56,11 @@ details{border-top:1px solid var(--ln);padding:8px 0}summary{cursor:pointer;font
 <script>
 (function(){
 /* ===== SUPABASE SETTINGS: paste your own values here ===== */
-var SUPABASE_URL="https://gvawyrozxeweqccghriz.supabase.co",SUPABASE_KEY="sb_publishable_WJDOwz0JDkdIS8UuDbn7uQ_5F4xf2ay";
+var SUPABASE_URL="https://gvawyrozxeweqccghriz.supabase.co",SUPABASE_KEY="sb_publishable_WJDOwz0JDkdIS8UuDbn7uQ_5F4xf2a";
 /* ========================================================== */
 var K="study-tracker-v1",app=document.getElementById("app");
 var sb=(SUPABASE_URL.indexOf("http")===0&&window.supabase)?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-var user=null,authMode="in",authMsg="",authErr="",sync="",loadedFor=null,loadErr="",timer=null,ready=!sb;
+var user=null,authMode="in",authMsg="",authErr="",sync="",loadedFor=null,loadErr="",timer=null,offline=false,ready=!sb;
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -82,12 +82,12 @@ async function push(){
   clearTimeout(timer);timer=null;
   if(!sb||!user)return;
   var r=await sb.from("plans").upsert({user_id:user.id,data:st,updated_at:new Date().toISOString()});
-  sync=r.error?"Not synced. Check your connection.":"Synced";paintSync();
+  if(r.error)console.error("Supabase save error:",r.error);sync=r.error?"Not synced: "+(r.error.message||"error"):"Synced";paintSync();
 }
 async function loadCloud(){
   loadErr="";
   var r=await sb.from("plans").select("data").eq("user_id",user.id).maybeSingle();
-  if(r.error){loadErr="Could not load your saved plan. Check your connection and try again.";return render()}
+  if(r.error){console.error("Supabase load error:",r.error);loadErr="Could not load your saved plan. Details: "+(r.error.message||r.error.code||"unknown error");return render()}
   if(r.data&&r.data.data&&r.data.data.S){st=r.data.data;sync="Synced"}
   else await push();
   loadedFor=user.id;render();
@@ -105,7 +105,7 @@ async function doSignOut(){
   if(timer)await push();
   await sb.auth.signOut();
   try{localStorage.removeItem(K)}catch(e){}
-  st=fresh();user=null;loadedFor=null;sync="";render();
+  st=fresh();user=null;loadedFor=null;offline=false;sync="";render();
 }
 function bar(){
   if(!sb)return '<div class="banner bad"><b>Cloud sync is off.</b> Add your Supabase URL and anon key at the top of the script to enable accounts. Until then, data is saved in this browser only.</div>';
@@ -113,7 +113,7 @@ function bar(){
 }
 function viewGate(){
   if(!ready)return '<p class="sub">Loading\u2026</p>';
-  if(user)return '<h1>Study Tracker</h1>'+(loadErr?'<div class="err">'+esc(loadErr)+'</div><div class="bar"><button class="pri" data-a="retry">Try again</button><button data-a="signout">Sign out</button></div>':'<p class="sub">Loading your plan\u2026</p>');
+  if(user)return '<h1>Study Tracker</h1>'+(loadErr?'<div class="err">'+esc(loadErr)+'</div><div class="bar"><button class="pri" data-a="retry">Try again</button><button data-a="offline">Continue without syncing</button><button data-a="signout">Sign out</button></div>':'<p class="sub">Loading your plan\u2026</p>');
   var up=authMode==="up";
   return '<h1>Study Tracker</h1><p class="sub">Sign in to save your plan and open it on any device.</p><div class="card"><div style="margin-bottom:12px"><label for="em">Email</label><input type="text" id="em" autocomplete="email" inputmode="email"></div><div><label for="pw">Password</label><input type="password" id="pw" autocomplete="'+(up?"new-password":"current-password")+'"></div>'+(authErr?'<div class="err">'+esc(authErr)+'</div>':"")+(authMsg?'<p class="tag" style="margin:10px 0 0">'+esc(authMsg)+'</p>':"")+'<div class="bar"><button class="pri" data-a="'+(up?"signup":"signin")+'">'+(up?"Create account":"Sign in")+'</button><button data-a="authmode">'+(up?"I already have an account":"Create an account")+'</button></div></div>';
 }
@@ -248,7 +248,7 @@ function viewDash(){
   return h;
 }
 function render(){
-  if(sb&&(!ready||!user||loadedFor!==user.id)){app.innerHTML=viewGate();return}
+  if(sb&&!(offline&&user)&&(!ready||!user||loadedFor!==user.id)){app.innerHTML=viewGate();return}
   app.innerHTML=bar()+(st.step==="setup"?viewSetup():st.step==="edit"?viewEdit():viewDash());
   save();
 }
@@ -265,6 +265,7 @@ app.addEventListener("click",function(e){
   if(a==="authmode"){authMode=authMode==="in"?"up":"in";authErr="";authMsg="";return render()}
   if(a==="signout"){doSignOut();return}
   if(a==="retry"){loadCloud();return}
+  if(a==="offline"){offline=true;sync="Not syncing";return render()}
   if(a!=="gen"&&st.step==="setup")readSetup();
   if(a==="sample"){$("#raw").value=SAMPLE;st.raw=SAMPLE;return}
   if(a==="parse"){
