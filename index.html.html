@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f3f5f9;--sf:#fff;--tx:#1b2438;--mu:#5d6679;--ln:#dde2ec;--ac:#3b4fd6;--acx:#fff;--mk:#ffe14d;--gd:#1f9d6b;--wn:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--sf:#1a1f2b;--tx:#e8ebf3;--mu:#98a1b5;--ln:#2a3142;--ac:#8fa0ff;--acx:#10131c;--mk:#e0c63c;--gd:#3ecf93;--wn:#fb923c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151d;--sf:#1a1f2b;--tx:#e8ebf3;--mu:#98a1b5;--ln:#2a3142;--ac:#8fa0ff;--acx:#10131c;--mk:#e0c63c;--gd:#3ecf93;--wn:#fb923c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1.1rem;margin:28px 0 10px}
+p.sub{color:var(--mu);margin:0 0 20px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+textarea,input[type=text],input[type=password],input[type=date],input[type=number]{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:9px 11px}
+textarea{min-height:190px;resize:vertical}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-weight:500;margin-right:14px;font-size:.95rem}
+button{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);cursor:pointer}
+button.pri{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+button.sm{padding:4px 10px;font-size:.85rem;font-weight:500}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.strip{display:flex;gap:3px;margin:12px 0 6px}
+.strip i{flex:1;height:22px;border-radius:3px;background:var(--ln)}
+.strip i.d{background:var(--ac)}.strip i.p{background:var(--mk)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.stats div{border-left:3px solid var(--mk);padding-left:10px}
+.stats b{display:block;font-size:1.25rem}.stats span{color:var(--mu);font-size:.85rem}
+.banner{border-radius:10px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--ln);background:var(--sf)}
+.banner.ok{border-left:4px solid var(--gd)}.banner.bad{border-left:4px solid var(--wn)}
+.task{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.task:last-child{border:0}
+.task input{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.task .n{flex:1}.task.done .n{text-decoration:line-through;color:var(--mu)}
+.tag{font-size:.78rem;color:var(--mu)}
+.tag.rev{background:var(--mk);color:#1b2438;border-radius:4px;padding:0 6px;font-weight:600}
+.sub-row{margin:10px 0}.sub-row .t{display:flex;justify-content:space-between;font-size:.92rem}
+.prog{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin-top:4px}.prog i{display:block;height:100%;background:var(--ac)}
+.er{display:flex;gap:8px;align-items:center;margin-bottom:6px}.er input[type=text]{flex:1}
+.er label{margin:0;font-weight:500;font-size:.85rem;white-space:nowrap;display:flex;gap:4px;align-items:center}
+details{border-top:1px solid var(--ln);padding:8px 0}summary{cursor:pointer;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.err{color:var(--wn);font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
+<script>
+(function(){
+/* ===== SUPABASE SETTINGS: paste your own values here ===== */
+var SUPABASE_URL="https://gvawyrozxeweqccghriz.supabase.co",SUPABASE_KEY="sb_publishable_WJDOwz0JDkdIS8UuDbn7uQ_5F4xf2ay";
+/* ========================================================== */
+var K="study-tracker-v1",app=document.getElementById("app");
+var sb=(SUPABASE_URL.indexOf("http")===0&&window.supabase)?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+var user=null,authMode="in",authMsg="",authErr="",sync="",loadedFor=null,loadErr="",timer=null,ready=!sb;
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function pd(s){var a=s.split("-").map(Number);return new Date(a[0],a[1]-1,a[2])}
+function today(){return iso(new Date())}
+function fd(s){return pd(s).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
+function fm(m){var h=Math.floor(m/60),r=m%60;return h?(r?h+"h "+r+"m":h+"h"):r+"m"}
+function fresh(){var d=new Date();d.setDate(d.getDate()+21);return{step:"setup",raw:"",topics:[],S:{exam:iso(d),hours:4,offSun:true,offSat:false},tasks:[],nid:1,needed:0,err:""}}
+var st=fresh();
+try{var sv=JSON.parse(localStorage.getItem(K)||"null");if(sv&&sv.S)st=sv}catch(e){}
+function save(){
+  try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}
+  if(!sb||!user||loadedFor!==user.id)return;
+  sync="Saving\u2026";paintSync();
+  clearTimeout(timer);timer=setTimeout(push,800);
+}
+function paintSync(){var e=$("#sync");if(e)e.textContent=sync}
+async function push(){
+  clearTimeout(timer);timer=null;
+  if(!sb||!user)return;
+  var r=await sb.from("plans").upsert({user_id:user.id,data:st,updated_at:new Date().toISOString()});
+  sync=r.error?"Not synced. Check your connection.":"Synced";paintSync();
+}
+async function loadCloud(){
+  loadErr="";
+  var r=await sb.from("plans").select("data").eq("user_id",user.id).maybeSingle();
+  if(r.error){loadErr="Could not load your saved plan. Check your connection and try again.";return render()}
+  if(r.data&&r.data.data&&r.data.data.S){st=r.data.data;sync="Synced"}
+  else await push();
+  loadedFor=user.id;render();
+}
+async function doAuth(a){
+  var em=$("#em").value.trim(),pw=$("#pw").value;
+  authErr="";authMsg="";
+  if(!em||pw.length<6){authErr="Enter your email and a password of at least 6 characters.";return render()}
+  var r=a==="signup"?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+  if(r.error){authErr=r.error.message;return render()}
+  if(a==="signup"&&!r.data.session){authMsg="Account created. Check your email to confirm it, then sign in.";authMode="in"}
+  render();
+}
+async function doSignOut(){
+  if(timer)await push();
+  await sb.auth.signOut();
+  try{localStorage.removeItem(K)}catch(e){}
+  st=fresh();user=null;loadedFor=null;sync="";render();
+}
+function bar(){
+  if(!sb)return '<div class="banner bad"><b>Cloud sync is off.</b> Add your Supabase URL and anon key at the top of the script to enable accounts. Until then, data is saved in this browser only.</div>';
+  return '<div class="top"><span class="tag">'+esc(user.email)+' <span id="sync" style="margin-left:8px">'+esc(sync)+'</span></span><button class="sm" data-a="signout">Sign out</button></div>';
+}
+function viewGate(){
+  if(!ready)return '<p class="sub">Loading\u2026</p>';
+  if(user)return '<h1>Study Tracker</h1>'+(loadErr?'<div class="err">'+esc(loadErr)+'</div><div class="bar"><button class="pri" data-a="retry">Try again</button><button data-a="signout">Sign out</button></div>':'<p class="sub">Loading your plan\u2026</p>');
+  var up=authMode==="up";
+  return '<h1>Study Tracker</h1><p class="sub">Sign in to save your plan and open it on any device.</p><div class="card"><div style="margin-bottom:12px"><label for="em">Email</label><input type="text" id="em" autocomplete="email" inputmode="email"></div><div><label for="pw">Password</label><input type="password" id="pw" autocomplete="'+(up?"new-password":"current-password")+'"></div>'+(authErr?'<div class="err">'+esc(authErr)+'</div>':"")+(authMsg?'<p class="tag" style="margin:10px 0 0">'+esc(authMsg)+'</p>':"")+'<div class="bar"><button class="pri" data-a="'+(up?"signup":"signin")+'">'+(up?"Create account":"Sign in")+'</button><button data-a="authmode">'+(up?"I already have an account":"Create an account")+'</button></div></div>';
+}
+
+var SAMPLE="Physics:\nKinematics, Newton\u2019s Laws, Work Energy Power, Rotational Motion\nChemistry:\nAtomic Structure; Chemical Bonding; Thermodynamics; Equilibrium\nMathematics:\n- Limits and Continuity\n- Differentiation\n- Integration\n- Matrices";
+
+/* Rule-based syllabus parser (placeholder for AI extraction) */
+function parseSyllabus(txt){
+  var out=[],subj="General";
+  txt.split(/\n/).forEach(function(line){
+    var t=line.trim();if(!t)return;
+    var m=t.match(/^([^:]{1,60}):\s*(.*)$/),rest=t;
+    if(m){subj=m[1].replace(/^[-\u2022*\d.)\s]+/,"").trim()||subj;rest=m[2]}
+    rest.split(/[;,]/).forEach(function(x){
+      x=x.replace(/^[-\u2022*\s]+|^\d+[.)]\s*/g,"").trim();
+      if(x)out.push({subject:subj,name:x,weak:false});
+    });
+  });
+  return out;
+}
+
+/* Plan builder: items = topics to study; revItems = topics to revise */
+function build(items,revItems,start,S,grow){
+  var off=[];if(S.offSun)off.push(0);if(S.offSat)off.push(6);
+  var days=[];
+  for(var d=pd(start);iso(d)<S.exam;d.setDate(d.getDate()+1)){if(off.indexOf(d.getDay())<0)days.push(iso(d))}
+  if(!days.length)return null;
+  var rv=days.length>=6?Math.max(1,Math.round(days.length*0.2)):0;
+  var sd=days.slice(0,days.length-rv),rd=days.slice(days.length-rv);
+  var per=S.hours*60,cap=sd.length*per,base=items.reduce(function(a,i){return a+i.min},0)||1;
+  var scale=grow?Math.min(2,cap*0.95/base):Math.min(1,cap/base);
+  var tasks=[],di=0,room=per;
+  items.forEach(function(it){
+    var m=Math.max(10,Math.round(it.min*scale/5)*5);
+    while(m>0){
+      var t=Math.min(m,room);
+      tasks.push({date:sd[di],subject:it.subject,topic:it.name,min:t,done:false,type:"study"});
+      m-=t;room-=t;
+      if(room<=0){if(di<sd.length-1){di++;room=per}else room=1e9}
+    }
+  });
+  var order=revItems.slice().sort(function(a,b){return (b.weak?1:0)-(a.weak?1:0)}),k=0;
+  if(order.length)rd.forEach(function(day){
+    var r=per;
+    while(r>=20&&k<order.length*3){var it=order[k%order.length];tasks.push({date:day,subject:it.subject,topic:it.name,min:20,done:false,type:"rev"});r-=20;k++}
+  });
+  return{tasks:tasks,needed:base/sd.length/60};
+}
+function stamp(tasks){tasks.forEach(function(t){t.id=st.nid++})}
+
+function generate(){
+  var items=st.topics.map(function(t){return{subject:t.subject,name:t.name,weak:t.weak,min:t.weak?68:45}});
+  var r=build(items,items,today(),st.S,true);
+  if(!r){st.err="No study days left before the exam date. Pick a later exam date.";return false}
+  stamp(r.tasks);st.tasks=r.tasks;st.needed=r.needed;st.err="";return true;
+}
+function reschedule(){
+  var td=today(),keep=st.tasks.filter(function(t){return t.done}),map={},items=[];
+  st.tasks.forEach(function(t){
+    if(t.done||t.type!=="study")return;
+    var key=t.subject+"|"+t.topic;
+    if(!map[key]){map[key]={subject:t.subject,name:t.topic,min:0,weak:false};items.push(map[key])}
+    map[key].min+=t.min;
+  });
+  var all=st.topics.map(function(t){return{subject:t.subject,name:t.name,weak:t.weak,min:45}});
+  var r=build(items,all,td,st.S,false);
+  if(!r){st.err="No days left before the exam to reschedule.";return}
+  stamp(r.tasks);st.tasks=keep.concat(r.tasks);st.needed=r.needed;st.err="";
+}
+
+function streak(){
+  var set={};st.tasks.forEach(function(t){if(t.done&&t.doneOn)set[t.doneOn]=1});
+  var d=new Date(),n=0;
+  if(!set[iso(d)])d.setDate(d.getDate()-1);
+  while(set[iso(d)]){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+function taskRow(t){
+  return '<label class="task'+(t.done?" done":"")+'"><input type="checkbox" data-id="'+t.id+'"'+(t.done?" checked":"")+'><span class="n">'+esc(t.topic)+' <span class="tag">'+esc(t.subject)+'</span></span>'+(t.type==="rev"?'<span class="tag rev">Revision</span>':"")+'<span class="tag">'+fm(t.min)+'</span></label>';
+}
+
+function viewSetup(){
+  return '<h1>Study Tracker</h1><p class="sub">Paste your syllabus, set your exam date, and get a day-by-day plan.</p>'+
+  '<div class="card"><label for="raw">Syllabus</label><textarea id="raw" placeholder="Physics: Kinematics, Laws of Motion\nChemistry:\n- Atomic Structure\n- Bonding">'+esc(st.raw)+'</textarea>'+
+  '<div class="bar"><button data-a="sample" class="sm">Use sample syllabus</button></div>'+
+  '<p class="tag" style="margin:10px 0 0">Tip: write a subject name followed by a colon, then list its topics separated by commas or on new lines.</p></div>'+
+  '<div class="card"><div class="row"><div><label for="exam">Exam date</label><input type="date" id="exam" value="'+st.S.exam+'"></div>'+
+  '<div><label for="hrs">Study hours per day</label><input type="number" id="hrs" min="0.5" max="16" step="0.5" value="'+st.S.hours+'"></div></div>'+
+  '<div style="margin-top:12px"><label>Days off</label><span class="chk"><input type="checkbox" id="sun"'+(st.S.offSun?" checked":"")+'>Sunday</span><span class="chk"><input type="checkbox" id="sat"'+(st.S.offSat?" checked":"")+'>Saturday</span></div></div>'+
+  (st.err?'<div class="err">'+esc(st.err)+'</div>':"")+
+  '<div class="bar"><button class="pri" data-a="parse">Extract topics</button>'+(st.tasks.length?'<button data-a="dash">Back to my plan</button>':"")+'</div>';
+}
+function viewEdit(){
+  var subs=[],h='<h1>Check your topics</h1><p class="sub">Fix names, delete extras, and mark weak topics so they get more time.</p>';
+  st.topics.forEach(function(t){if(subs.indexOf(t.subject)<0)subs.push(t.subject)});
+  subs.forEach(function(s){
+    h+='<div class="card"><b>'+esc(s)+'</b><div style="margin-top:10px">';
+    st.topics.forEach(function(t,i){
+      if(t.subject!==s)return;
+      h+='<div class="er"><input type="text" data-f="name" data-i="'+i+'" value="'+esc(t.name)+'" aria-label="Topic name"><label><input type="checkbox" data-f="weak" data-i="'+i+'"'+(t.weak?" checked":"")+'>Weak</label><button class="sm" data-a="del" data-i="'+i+'" aria-label="Delete topic">Delete</button></div>';
+    });
+    h+='<button class="sm" data-a="add" data-s="'+esc(s)+'">Add topic</button></div></div>';
+  });
+  if(!subs.length)h+='<div class="card">No topics found. Go back and check that your syllabus has text in it.</div>';
+  return h+'<div class="bar"><button data-a="addsub">Add subject</button><button data-a="setup">Back</button><button class="pri" data-a="gen"'+(st.topics.length?"":" disabled")+'>Generate plan</button></div>'+(st.err?'<div class="err">'+esc(st.err)+'</div>':"");
+}
+function viewDash(){
+  var td=today(),study=st.tasks.filter(function(t){return t.type==="study"});
+  var tot=study.reduce(function(a,t){return a+t.min},0)||1,dn=study.filter(function(t){return t.done}).reduce(function(a,t){return a+t.min},0);
+  var pct=Math.round(dn/tot*100),dl=Math.max(0,Math.round((pd(st.S.exam)-pd(td))/864e5));
+  var tm={},keys=[];
+  study.forEach(function(t){var k=t.subject+"|"+t.topic;if(!tm[k]){tm[k]={s:t.subject,n:0,d:0,tot:0,dn:0};keys.push(k)}var o=tm[k];o.n++;o.tot+=t.min;if(t.done){o.d++;o.dn+=t.min}});
+  var topicsDone=keys.filter(function(k){return tm[k].d===tm[k].n}).length;
+  var overdue=st.tasks.filter(function(t){return t.date<td&&!t.done});
+  var h='<h1>Your plan</h1><p class="sub">Exam on '+fd(st.S.exam)+'</p>';
+  h+='<div class="card"><b>Syllabus coverage</b><div class="strip" role="img" aria-label="'+topicsDone+' of '+keys.length+' topics done">'+keys.map(function(k){var o=tm[k];return '<i class="'+(o.d===o.n?"d":(o.d?"p":""))+'" title="'+esc(k.split("|")[1])+'"></i>'}).join("")+'</div>'+
+    '<div class="stats"><div><b>'+pct+'%</b><span>studied</span></div><div><b>'+topicsDone+' / '+keys.length+'</b><span>topics done</span></div><div><b>'+fm(tot-dn)+'</b><span>study time left</span></div><div><b>'+dl+'</b><span>days left</span></div><div><b>'+streak()+'</b><span>day streak</span></div></div></div>';
+  if(overdue.length)h+='<div class="banner bad"><b>Behind schedule.</b> '+overdue.length+' task'+(overdue.length>1?"s":"")+' from earlier days are unfinished. Reschedule to spread them over the days you have left.<div class="bar"><button class="pri sm" data-a="resched">Reschedule remaining work</button></div></div>';
+  else h+='<div class="banner ok"><b>On track.</b> Nothing is overdue.</div>';
+  if(st.needed>st.S.hours+0.01)h+='<div class="banner bad"><b>Tight plan.</b> Covering everything properly needs about '+st.needed.toFixed(1)+' h/day, but you set '+st.S.hours+' h. Raise your daily hours, or delete low-priority topics.</div>';
+  if(st.err)h+='<div class="err">'+esc(st.err)+'</div>';
+  var tt=st.tasks.filter(function(t){return t.date===td}),lab="Today";
+  if(!tt.length){var nx=st.tasks.filter(function(t){return t.date>td&&!t.done}).map(function(t){return t.date}).sort()[0];if(nx){tt=st.tasks.filter(function(t){return t.date===nx});lab="Next study day: "+fd(nx)}}
+  h+='<h2>'+lab+'</h2><div class="card">'+(tt.length?tt.map(taskRow).join(""):'<span class="tag">Nothing scheduled. Rest, or reschedule to pull work forward.</span>')+'</div>';
+  if(overdue.length)h+='<h2>Overdue</h2><div class="card">'+overdue.map(taskRow).join("")+'</div>';
+  var subs={},so=[];keys.forEach(function(k){var o=tm[k];if(!subs[o.s]){subs[o.s]={tot:0,dn:0};so.push(o.s)}subs[o.s].tot+=o.tot;subs[o.s].dn+=o.dn});
+  h+='<h2>By subject</h2><div class="card">'+so.map(function(s){var p=Math.round(subs[s].dn/subs[s].tot*100);return '<div class="sub-row"><div class="t"><span>'+esc(s)+'</span><span>'+p+'%</span></div><div class="prog"><i style="width:'+p+'%"></i></div></div>'}).join("")+'</div>';
+  var dates=[];st.tasks.forEach(function(t){if(dates.indexOf(t.date)<0)dates.push(t.date)});dates.sort();
+  h+='<h2>Full schedule</h2><div class="card">'+dates.map(function(d){var ts=st.tasks.filter(function(t){return t.date===d});var left=ts.filter(function(t){return !t.done}).length;return '<details'+(d===td?" open":"")+'><summary>'+fd(d)+' <span class="tag">'+(left?left+" left":"all done")+'</span></summary>'+ts.map(taskRow).join("")+'</details>'}).join("")+'</div>';
+  h+='<div class="bar"><button data-a="setup">Edit syllabus or settings</button><button data-a="reset">Start over</button></div>';
+  return h;
+}
+function render(){
+  if(sb&&(!ready||!user||loadedFor!==user.id)){app.innerHTML=viewGate();return}
+  app.innerHTML=bar()+(st.step==="setup"?viewSetup():st.step==="edit"?viewEdit():viewDash());
+  save();
+}
+function readSetup(){
+  var r=$("#raw");if(!r)return;
+  st.raw=r.value;st.S.exam=$("#exam").value||st.S.exam;
+  st.S.hours=Math.max(0.5,parseFloat($("#hrs").value)||4);
+  st.S.offSun=$("#sun").checked;st.S.offSat=$("#sat").checked;
+}
+app.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-a]");if(!b)return;
+  var a=b.dataset.a;st.err="";
+  if(a==="signin"||a==="signup"){doAuth(a);return}
+  if(a==="authmode"){authMode=authMode==="in"?"up":"in";authErr="";authMsg="";return render()}
+  if(a==="signout"){doSignOut();return}
+  if(a==="retry"){loadCloud();return}
+  if(a!=="gen"&&st.step==="setup")readSetup();
+  if(a==="sample"){$("#raw").value=SAMPLE;st.raw=SAMPLE;return}
+  if(a==="parse"){
+    if(!st.raw.trim()){st.err="Paste your syllabus first.";return render()}
+    if(st.S.exam<=today()){st.err="Pick an exam date after today.";return render()}
+    var np=parseSyllabus(st.raw);
+    if(!np.length){st.err="Could not find any topics. Try a subject name with a colon, then topics.";return render()}
+    st.topics=np;st.step="edit";
+  }
+  else if(a==="del")st.topics.splice(+b.dataset.i,1);
+  else if(a==="add")st.topics.push({subject:b.dataset.s,name:"New topic",weak:false});
+  else if(a==="addsub"){var n=prompt("Subject name");if(n)st.topics.push({subject:n,name:"New topic",weak:false})}
+  else if(a==="setup")st.step="setup";
+  else if(a==="dash")st.step="dash";
+  else if(a==="gen"){
+    if(st.tasks.length&&!confirm("This builds a new plan and clears your current progress. Continue?"))return;
+    if(generate())st.step="dash";
+  }
+  else if(a==="resched")reschedule();
+  else if(a==="reset"){if(!confirm("Delete your plan and progress?"))return;st.tasks=[];st.topics=[];st.raw="";st.step="setup"}
+  render();
+});
+app.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="pw")doAuth(authMode==="up"?"signup":"signin")});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&timer)push()});
+app.addEventListener("input",function(e){
+  var t=e.target;if(t.dataset.f==="name")st.topics[+t.dataset.i].name=t.value;
+  if(t.id==="raw")st.raw=t.value;
+  save();
+});
+app.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset.f==="weak"){st.topics[+t.dataset.i].weak=t.checked;save();return}
+  if(t.dataset.id){
+    var k=st.tasks.filter(function(x){return x.id==t.dataset.id})[0];
+    if(k){k.done=t.checked;k.doneOn=t.checked?today():null}
+    render();
+  }
+});
+if(sb){
+  sb.auth.onAuthStateChange(function(ev,session){
+    user=session?session.user:null;ready=true;
+    if(user&&loadedFor!==user.id)setTimeout(loadCloud,0);
+    else if(!user){loadedFor=null;render()}
+  });
+}
+render();
+})();
+</script>
+</body>
+</html>
